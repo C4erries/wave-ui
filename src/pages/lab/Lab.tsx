@@ -6,9 +6,9 @@ import type { DecodedRecord } from '@/lib/recordCodec';
 
 type SourceKey = 'gen' | 'osc';
 
-const SOURCES: Record<SourceKey, { label: string; raw: string; spectrum: string }> = {
-  gen: { label: 'Синтетика (gen)', raw: 'raw.gen.chA', spectrum: 'spectrum.gen.chA' },
-  osc: { label: 'Осциллограф (osc)', raw: 'raw.osc.chA', spectrum: 'spectrum.osc.chA' },
+const SOURCES: Record<SourceKey, { label: string; raw: string; spectrum: string; filtered: string }> = {
+  gen: { label: 'Синтетика (gen)', raw: 'raw.gen.chA', spectrum: 'spectrum.gen.chA', filtered: 'filtered.gen.chA' },
+  osc: { label: 'Осциллограф (osc)', raw: 'raw.osc.chA', spectrum: 'spectrum.osc.chA', filtered: 'filtered.osc.chA' },
 };
 
 type StatusLevel = 'ok' | 'nodata' | 'stale' | 'error';
@@ -70,6 +70,9 @@ export default function Lab() {
 
   const raw = useTopicLatest(source.raw);
   const spec = useTopicLatest(source.spectrum);
+  const filtered = useTopicLatest(source.filtered);
+
+  const filterActive = !filtered.topicNotFound && (filtered.record !== null || filtered.isStale);
 
   const topicsNotFound = raw.topicNotFound || spec.topicNotFound;
 
@@ -167,8 +170,29 @@ export default function Lab() {
         </div>
       )}
 
+      {filterActive && (
+        <div className="chart-card">
+          <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+            Фильтрованный сигнал
+            <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--accent, #7c6af7)', background: 'var(--accent-bg, rgba(124,106,247,0.12))', padding: '2px 8px', borderRadius: 4 }}>
+              {source.filtered}
+            </span>
+          </h3>
+          {filtered.record ? (
+            <TimeSeriesChart
+              samples={filtered.record.samples}
+              sampleRateHz={filtered.record.sampleRateHz}
+              color="var(--accent, #7c6af7)"
+            />
+          ) : (
+            <p className="muted">{filtered.isStale ? 'Нет новых данных от фильтра...' : 'Ожидание данных фильтра...'}</p>
+          )}
+        </div>
+      )}
+
       <p className="muted" style={{ textAlign: 'center', fontSize: 12 }}>
         обновляется каждые 400 мс · топики: {source.raw}, {source.spectrum}
+        {filterActive && `, ${source.filtered}`}
       </p>
     </div>
   );

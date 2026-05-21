@@ -10,6 +10,7 @@ import {
 interface Props {
   samples: Float32Array;
   sampleRateHz: number;
+  color?: string;
 }
 
 function downsample(samples: Float32Array, sampleRateHz: number, target = 1024) {
@@ -21,7 +22,7 @@ function downsample(samples: Float32Array, sampleRateHz: number, target = 1024) 
   return data;
 }
 
-export default function TimeSeriesChart({ samples, sampleRateHz }: Props) {
+export default function TimeSeriesChart({ samples, sampleRateHz, color = 'var(--accent)' }: Props) {
   const data = downsample(samples, sampleRateHz);
   return (
     <ResponsiveContainer width="100%" height={250}>
@@ -43,8 +44,8 @@ export default function TimeSeriesChart({ samples, sampleRateHz }: Props) {
           dataKey="y"
           dot={false}
           isAnimationActive={false}
-          stroke="var(--accent)"
-          fill="var(--accent)"
+          stroke={color}
+          fill={color}
           fillOpacity={0.15}
         />
       </AreaChart>
