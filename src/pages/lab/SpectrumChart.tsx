@@ -27,13 +27,17 @@ function autoFreqMax(samples: Float32Array, sampleRateHz: number): number {
   const nyquist = sampleRateHz / 2;
   const n = samples.length;
   let maxAmp = 0;
-  let peakIdx = 0;
   for (let i = 1; i < n; i++) {
-    if (samples[i] > maxAmp) { maxAmp = samples[i]; peakIdx = i; }
+    if (samples[i] > maxAmp) maxAmp = samples[i];
   }
-  // Show up to 4× the peak frequency, minimum 2000 Hz
-  const peakHz = (peakIdx * nyquist) / (n - 1);
-  return Math.min(nyquist, Math.max(2000, peakHz * 4));
+  // Find rightmost bin with amplitude > 3% of max (captures all harmonics)
+  const threshold = maxAmp * 0.03;
+  let rightmost = 1;
+  for (let i = n - 1; i >= 1; i--) {
+    if (samples[i] >= threshold) { rightmost = i; break; }
+  }
+  const rightHz = (rightmost * nyquist) / (n - 1);
+  return Math.min(nyquist, Math.max(3000, rightHz * 1.25));
 }
 
 export default function SpectrumChart({ samples, sampleRateHz }: Props) {
