@@ -23,6 +23,7 @@ export type OrchestratorProcess = {
   kind: string;
   pid: number;
   alive: boolean;
+  cmd?: string[];
 };
 
 export type OrchestratorStatus = {
@@ -304,6 +305,40 @@ export function inferEdges(nodes: GraphNode[]): InferredEdge[] {
     }
   }
   return edges;
+}
+
+// ---------------------------------------------------------------------------
+// Live status → graph nodes
+// ---------------------------------------------------------------------------
+
+function parseCmdArgs(cmd: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (let i = 1; i < cmd.length; i++) {
+    if (cmd[i].startsWith('--') && i + 1 < cmd.length && !cmd[i + 1].startsWith('--')) {
+      const key = cmd[i].slice(2).replace(/-/g, '_');
+      out[key] = cmd[i + 1];
+      i++;
+    }
+  }
+  return out;
+}
+
+export function statusToNodes(status: OrchestratorStatus): GraphNode[] {
+  const nodes: GraphNode[] = status.processes.map((p, i) => {
+    const raw = parseCmdArgs(p.cmd ?? []);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { broker: _b, ...params } = raw;
+    return {
+      id: `live-${p.kind}-${i}-${p.name}`,
+      name: p.name,
+      kind: p.kind as 'source' | 'operator',
+      type: p.type,
+      params,
+      x: 0,
+      y: 0,
+    };
+  });
+  return autoLayoutNodes(nodes);
 }
 
 // ---------------------------------------------------------------------------

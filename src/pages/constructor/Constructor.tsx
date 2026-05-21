@@ -8,7 +8,7 @@ import {
   orchestratorBaseURL,
 } from '@/api/orchestratorApi';
 import type { GraphNode, OrchestratorStatus, ConfigSummary } from './graphUtils';
-import { buildApiPayload, configToNodes, defaultParamsFor, newNodeId } from './graphUtils';
+import { buildApiPayload, configToNodes, defaultParamsFor, newNodeId, statusToNodes } from './graphUtils';
 import FormEditor from './FormEditor';
 import SchemaEditor from './SchemaEditor';
 
@@ -253,6 +253,34 @@ export default function Constructor() {
 
       {/* Orchestrator status */}
       <StatusBar status={orchStatus} offline={orchOffline} />
+
+      {/* Load live config */}
+      {orchStatus?.mode && orchStatus.processes.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            onClick={() => {
+              setNodes(statusToNodes(orchStatus));
+              setGraphName(orchStatus.mode ?? 'live');
+              setSelectedId(null);
+            }}
+            style={{
+              padding: '6px 16px',
+              borderRadius: 8,
+              border: '1px solid var(--accent, #3be0b4)66',
+              background: 'var(--accent, #3be0b4)12',
+              color: 'var(--accent, #3be0b4)',
+              cursor: 'pointer',
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            ↓ Загрузить активную схему
+          </button>
+          <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+            {orchStatus.mode} · {orchStatus.processes.length} процессов
+          </span>
+        </div>
+      )}
 
       {/* Preset loader */}
       {configs.length > 0 && (
