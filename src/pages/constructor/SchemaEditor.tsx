@@ -30,7 +30,7 @@ function toRFNodes(graphNodes: GraphNode[]): Node[] {
     const keyParam =
       n.kind === 'source'
         ? String(n.params.topic ?? '')
-        : String(n.params.input_topic ?? '') + ' → ' + String(n.params.output_topic ?? '');
+        : String(n.params.input_topic ?? '') + '\n→ ' + String(n.params.output_topic ?? '');
     return {
       id: n.id,
       position: { x: n.x ?? (n.kind === 'source' ? 80 : 380), y: n.y ?? 80 },
@@ -42,8 +42,10 @@ function toRFNodes(graphNodes: GraphNode[]): Node[] {
         color: 'var(--text, #e6edf7)',
         fontSize: 12,
         padding: '10px 14px',
-        whiteSpace: 'pre',
-        minWidth: 160,
+        whiteSpace: 'pre-wrap',
+        minWidth: 140,
+        maxWidth: 180,
+        textAlign: 'center' as const,
         cursor: 'pointer',
       },
     };

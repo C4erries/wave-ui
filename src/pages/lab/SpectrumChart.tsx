@@ -24,20 +24,23 @@ function buildSpectrumData(samples: Float32Array, sampleRateHz: number, target =
 }
 
 function autoFreqMax(samples: Float32Array, sampleRateHz: number): number {
+  const MAX_HZ = 10000;
   const nyquist = sampleRateHz / 2;
   const n = samples.length;
-  let maxAmp = 0;
-  for (let i = 1; i < n; i++) {
-    if (samples[i] > maxAmp) maxAmp = samples[i];
+  // Cap search to MAX_HZ bin range
+  const capBin = Math.min(n - 1, Math.round((MAX_HZ * (n - 1)) / nyquist));
+  let maxAmp = 0, peakIdx = 1;
+  for (let i = 1; i <= capBin; i++) {
+    if (samples[i] > maxAmp) { maxAmp = samples[i]; peakIdx = i; }
   }
-  // Find rightmost bin with amplitude > 3% of max (captures all harmonics)
-  const threshold = maxAmp * 0.03;
-  let rightmost = 1;
-  for (let i = n - 1; i >= 1; i--) {
-    if (samples[i] >= threshold) { rightmost = i; break; }
+  if (maxAmp === 0) return MAX_HZ;
+  // Rightmost bin within cap with amplitude ≥ 2% of peak
+  let rightmost = peakIdx;
+  for (let i = capBin; i > peakIdx; i--) {
+    if (samples[i] >= maxAmp * 0.02) { rightmost = i; break; }
   }
   const rightHz = (rightmost * nyquist) / (n - 1);
-  return Math.min(nyquist, Math.max(3000, rightHz * 1.25));
+  return Math.max(500, Math.min(MAX_HZ, rightHz * 1.5));
 }
 
 export default function SpectrumChart({ samples, sampleRateHz }: Props) {
