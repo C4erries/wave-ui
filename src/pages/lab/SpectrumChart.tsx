@@ -23,15 +23,29 @@ function buildSpectrumData(samples: Float32Array, sampleRateHz: number, target =
   return data;
 }
 
+function autoFreqMax(samples: Float32Array, sampleRateHz: number): number {
+  const nyquist = sampleRateHz / 2;
+  const n = samples.length;
+  let maxAmp = 0;
+  let peakIdx = 0;
+  for (let i = 1; i < n; i++) {
+    if (samples[i] > maxAmp) { maxAmp = samples[i]; peakIdx = i; }
+  }
+  // Show up to 4× the peak frequency, minimum 2000 Hz
+  const peakHz = (peakIdx * nyquist) / (n - 1);
+  return Math.min(nyquist, Math.max(2000, peakHz * 4));
+}
+
 export default function SpectrumChart({ samples, sampleRateHz }: Props) {
   const data = buildSpectrumData(samples, sampleRateHz);
+  const freqMax = autoFreqMax(samples, sampleRateHz);
   return (
     <ResponsiveContainer width="100%" height={250}>
       <LineChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
         <XAxis
           dataKey="freq"
           type="number"
-          domain={['dataMin', 'dataMax']}
+          domain={[0, freqMax]}
           label={{ value: 'Частота, Гц', position: 'insideBottom', offset: -10 }}
           tickCount={6}
         />

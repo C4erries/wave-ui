@@ -11,7 +11,7 @@ import ReactFlow, {
 import 'reactflow/dist/style.css';
 
 import type { GraphNode } from './graphUtils';
-import { inferEdges, defaultParamsFor, newNodeId } from './graphUtils';
+import { inferEdges, defaultParamsFor, newNodeId, autoLayoutNodes } from './graphUtils';
 import NodeCard from './NodeCard';
 
 interface Props {
@@ -147,6 +147,20 @@ export default function SchemaEditor({ nodes, onNodesChange, selectedId, onSelec
             }}
           >
             + Оператор
+          </button>
+          <button
+            onClick={() => onNodesChange(autoLayoutNodes(nodes))}
+            style={{
+              padding: '4px 12px',
+              border: '1px solid #9fb1d088',
+              borderRadius: 6,
+              background: '#9fb1d018',
+              color: '#9fb1d0',
+              cursor: 'pointer',
+              fontSize: 12,
+            }}
+          >
+            Авто-layout
           </button>
           <span style={{ fontSize: 11, color: 'var(--muted)', marginLeft: 'auto', alignSelf: 'center' }}>
             Клик по ноде — открыть редактор

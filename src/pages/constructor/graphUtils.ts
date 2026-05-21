@@ -151,8 +151,8 @@ export function configToNodes(cfg: GraphConfig): GraphNode[] {
     kind: 'source' as const,
     type: s.type,
     params: s.params as Record<string, string | number | boolean>,
-    x: 80,
-    y: 80 + i * 160,
+    x: 0,
+    y: i * 160,
   }));
   const operators = (cfg.operators ?? []).map((o, i) => ({
     id: `op-${i}-${o.name}`,
@@ -160,10 +160,73 @@ export function configToNodes(cfg: GraphConfig): GraphNode[] {
     kind: 'operator' as const,
     type: o.type,
     params: o.params as Record<string, string | number | boolean>,
-    x: 380,
-    y: 80 + i * 160,
+    x: 0,
+    y: i * 160,
   }));
-  return [...sources, ...operators];
+  return autoLayoutNodes([...sources, ...operators]);
+}
+
+// ---------------------------------------------------------------------------
+// Auto-layout: topological BFS assigns columns by dependency depth
+// ---------------------------------------------------------------------------
+
+export function autoLayoutNodes(nodes: GraphNode[]): GraphNode[] {
+  const COL_W = 260;
+  const ROW_H = 150;
+  const PAD_X = 60;
+  const PAD_Y = 60;
+
+  // topic → producer node id
+  const topicProducer = new Map<string, string>();
+  for (const n of nodes) {
+    const out =
+      n.kind === 'source'
+        ? String(n.params.topic ?? '')
+        : String(n.params.output_topic ?? '');
+    if (out) topicProducer.set(out, n.id);
+  }
+
+  // parent ids for each node
+  const parentIds = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  for (const n of nodes) {
+    if (n.kind !== 'operator') continue;
+    const inTopic = String(n.params.input_topic ?? '');
+    const pid = inTopic ? topicProducer.get(inTopic) : undefined;
+    if (pid && pid !== n.id) parentIds.get(n.id)!.push(pid);
+  }
+
+  // BFS depth (longest path from root)
+  const depth = new Map<string, number>(nodes.map((n) => [n.id, 0]));
+  const roots = nodes.filter((n) => parentIds.get(n.id)!.length === 0);
+  const queue = [...roots.map((n) => n.id)];
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    const d = depth.get(id)!;
+    for (const n of nodes) {
+      if (parentIds.get(n.id)!.includes(id)) {
+        if (d + 1 > depth.get(n.id)!) {
+          depth.set(n.id, d + 1);
+          queue.push(n.id);
+        }
+      }
+    }
+  }
+
+  // Group by depth, assign y within each column
+  const byDepth = new Map<number, string[]>();
+  for (const [id, d] of depth) {
+    if (!byDepth.has(d)) byDepth.set(d, []);
+    byDepth.get(d)!.push(id);
+  }
+
+  const posMap = new Map<string, { x: number; y: number }>();
+  for (const [d, ids] of byDepth) {
+    ids.forEach((id, i) => {
+      posMap.set(id, { x: PAD_X + d * COL_W, y: PAD_Y + i * ROW_H });
+    });
+  }
+
+  return nodes.map((n) => ({ ...n, ...posMap.get(n.id) }));
 }
 
 // ---------------------------------------------------------------------------
