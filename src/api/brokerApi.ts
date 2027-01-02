@@ -14,6 +14,25 @@ import type {
 const envApiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim();
 const baseURL = envApiBase ? envApiBase.replace(/\/$/, '') : '';
 
+function resolveWSBase(): string {
+  if (baseURL) {
+    return baseURL.replace(/^http(s?):/, 'ws$1:');
+  }
+  const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${wsProtocol}//${window.location.host}`;
+}
+
+export function buildTopicWSUrl(
+  topic: string,
+  partition = 0,
+  params?: { mode?: 'live' | 'replay'; offset?: string | number },
+): string {
+  const qs = new URLSearchParams();
+  qs.set('mode', params?.mode ?? 'live');
+  qs.set('offset', String(params?.offset ?? 'latest'));
+  return `${resolveWSBase()}/api/topics/${encodeURIComponent(topic)}/partitions/${partition}/ws?${qs.toString()}`;
+}
+
 async function requestJSON<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${baseURL}${path}`, {
     headers: {

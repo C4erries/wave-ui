@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useTopicLatest } from '@/hooks/useTopicLatest';
+import type { TopicTransport } from '@/hooks/useTopicLatest';
 import TimeSeriesChart from './TimeSeriesChart';
 import SpectrumChart from './SpectrumChart';
 import type { DecodedRecord } from '@/lib/recordCodec';
@@ -67,10 +68,12 @@ export default function Lab() {
   const rawSource = searchParams.get('source');
   const sourceKey: SourceKey = rawSource === 'osc' ? 'osc' : 'gen';
   const source = SOURCES[sourceKey];
+  const rawTransport = searchParams.get('transport');
+  const transport: TopicTransport = rawTransport === 'poll' ? 'poll' : 'ws';
 
-  const raw = useTopicLatest(source.raw);
-  const spec = useTopicLatest(source.spectrum);
-  const filtered = useTopicLatest(source.filtered);
+  const raw = useTopicLatest(source.raw, { transport });
+  const spec = useTopicLatest(source.spectrum, { transport });
+  const filtered = useTopicLatest(source.filtered, { transport });
 
   const filterActive = !filtered.topicNotFound && (filtered.record !== null || filtered.isStale);
 
@@ -82,8 +85,18 @@ export default function Lab() {
   const displayError = raw.error ?? spec.error ?? null;
 
   function handleSourceChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    setSearchParams({ source: e.target.value });
+    const next = new URLSearchParams(searchParams);
+    next.set('source', e.target.value);
+    setSearchParams(next);
   }
+
+  const hasFreshFrame = raw.record !== null && !raw.isStale;
+  const transportLabel = transport === 'ws' ? 'WS' : 'HTTP poll';
+  const e2ePart = hasFreshFrame && raw.latencyMs !== null ? ` · e2e: ${raw.latencyMs} ms` : '';
+  const wsPart =
+    transport === 'ws' && hasFreshFrame && raw.brokerLagMs !== null
+      ? ` · ws: ${raw.brokerLagMs} ms`
+      : '';
 
   return (
     <div className="layout-grid">
@@ -110,6 +123,22 @@ export default function Lab() {
               ))}
             </select>
           </label>
+          <span
+            style={{
+              fontSize: 12,
+              padding: '2px 8px',
+              borderRadius: 6,
+              border: '1px solid var(--border, #333)',
+              background:
+                transport === 'ws'
+                  ? 'rgba(34, 197, 94, 0.12)'
+                  : 'rgba(234, 179, 8, 0.12)',
+              color: transport === 'ws' ? '#22c55e' : '#eab308',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {transportLabel}{e2ePart}{wsPart}
+          </span>
           <StatusBadge level={overall} error={displayError} />
         </div>
       </div>
@@ -191,7 +220,7 @@ export default function Lab() {
       )}
 
       <p className="muted" style={{ textAlign: 'center', fontSize: 12 }}>
-        обновляется каждые 400 мс · топики: {source.raw}, {source.spectrum}
+        {transport === 'ws' ? 'WebSocket-стрим' : 'обновляется каждые 400 мс'} · топики: {source.raw}, {source.spectrum}
         {filterActive && `, ${source.filtered}`}
       </p>
     </div>
